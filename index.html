@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Promise Keeper — Civic Accountability Vault</title>
+    <title>PoliVaults — Civic Accountability Vault</title>
     <meta
       name="description"
       content="Non-partisan, low-bandwidth civic accountability vault for Nigerian voters tracking Federal, State, and LGA public commitments."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/src/assets/images/promise_keeper_logo_1795961830340.jpg" />
-    <meta property="og:title" content="Promise Keeper — Civic Accountability Vault" />
+    <meta property="og:title" content="PoliVaults — Civic Accountability Vault" />
     <meta
       property="og:description"
       content="Non-partisan, low-bandwidth civic accountability vault for Nigerian voters tracking Federal, State, and LGA public commitments."
@@ -24,6 +24,44 @@
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        function isExtErr(src, detail) {
+          var s = String(src || "");
+          var d = String(detail || "");
+          return (
+            s.indexOf("chrome-extension://") === 0 ||
+            s.indexOf("moz-extension://") === 0 ||
+            s.indexOf("safari-extension://") === 0 ||
+            d.indexOf("Failed to connect to MetaMask") !== -1 ||
+            d.indexOf("nkbihfbeogaeaoehlefnkodbefgpgknn") !== -1
+          );
+        }
+        window.addEventListener(
+          "error",
+          function (e) {
+            var st = e && e.error && e.error.stack ? e.error.stack : "";
+            if (isExtErr(e && e.filename, (e && e.message ? e.message : "") + " " + st)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          "unhandledrejection",
+          function (e) {
+            var r = e && e.reason;
+            var d = r instanceof Error ? r.message + " " + (r.stack || "") : String(r || "");
+            if (isExtErr("", d)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
     <div id="root"></div>

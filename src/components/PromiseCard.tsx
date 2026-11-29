@@ -48,11 +48,13 @@ export function PromiseCard({
               {promise.office}
             </p>
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-slate-500 dark:text-slate-400 mt-1">
-              <span className="font-semibold text-teal-700 dark:text-teal-400">{promise.tier}</span>
+              <span className="font-semibold text-teal-700 dark:text-teal-400">
+                {t.tierLabels[promise.tier]}
+              </span>
               <span aria-hidden="true">·</span>
               <span>{promise.state}</span>
               <span aria-hidden="true">·</span>
-              <span>{promise.sector}</span>
+              <span>{t.sectorLabels[promise.sector]}</span>
             </div>
           </div>
           <StatusBadge
@@ -144,11 +146,11 @@ export function PromiseCard({
         <button
           type="button"
           onClick={() => onShareWhatsApp(promise)}
-          aria-label="Share promise on WhatsApp"
+          aria-label={t.modalsUi.whatsappBtn}
           className="min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
         >
           <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>WhatsApp</span>
+          <span>{t.modalsUi.whatsappBtn}</span>
         </button>
 
         <button

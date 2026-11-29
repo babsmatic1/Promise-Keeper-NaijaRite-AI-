@@ -71,6 +71,8 @@ export function EvidenceSubmitModal({
   const [formError, setFormError] = useState<string>('');
   const [submittedItem, setSubmittedItem] = useState<EvidenceItem | null>(null);
 
+  const M = t.modalsUi;
+
   const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -80,7 +82,7 @@ export function EvidenceSubmitModal({
       const result = await compressImageForLowBandwidth(file);
       setCompressedImage(result);
     } catch {
-      setFormError('Unable to read or compress that image. Please choose a JPG or PNG photo.');
+      setFormError(M.evidenceImageError);
     } finally {
       setCompressing(false);
     }
@@ -113,17 +115,17 @@ export function EvidenceSubmitModal({
     setFormError('');
 
     if (description.trim().length < 10) {
-      setFormError('Please provide a short field description (at least 10 characters).');
+      setFormError(M.evidenceDescError);
       return;
     }
 
     if (evidenceType === 'Public Document Link' && !documentUrl.trim().startsWith('http')) {
-      setFormError('Please enter a valid public document URL starting with http:// or https://.');
+      setFormError(M.evidenceUrlError);
       return;
     }
 
     if (!coordinates || !capturedAt) {
-      setFormError('Please tap "Capture GPS Location & Timestamp" before submitting.');
+      setFormError(M.evidenceGpsError);
       return;
     }
 
@@ -194,7 +196,7 @@ export function EvidenceSubmitModal({
               </div>
               <div className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Submission Logged
+                  {M.evidenceSubmittedTitle}
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {t.submittedSuccess}
@@ -207,7 +209,7 @@ export function EvidenceSubmitModal({
                   className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Share Street Proof to WhatsApp Group / Status</span>
+                  <span>{M.evidenceShareGroup}</span>
                 </button>
               )}
               <button
@@ -240,7 +242,7 @@ export function EvidenceSubmitModal({
                 >
                   {OBSERVATION_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {type}
+                      {t.observationLabels[type]}
                     </option>
                   ))}
                 </select>
@@ -272,10 +274,10 @@ export function EvidenceSubmitModal({
                         )}
                         <span className="truncate max-w-full">
                           {medium === 'Photo Upload'
-                            ? 'Photo'
+                            ? M.evidencePhotoShort
                             : medium === 'Audio Note'
-                              ? 'Audio'
-                              : 'Doc Link'}
+                              ? M.evidenceAudioShort
+                              : M.evidenceDocShort}
                         </span>
                       </button>
                     );
@@ -288,7 +290,7 @@ export function EvidenceSubmitModal({
                 <div className="space-y-2 border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50 dark:bg-slate-800/50">
                   <label className="flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
                     <Upload className="w-4 h-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-                    <span>{compressing ? 'Compressing for low-data...' : 'Select Site Photo (Auto-Compressed)'}</span>
+                    <span>{compressing ? M.evidenceCompressing : M.evidenceSelectPhoto}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -300,12 +302,12 @@ export function EvidenceSubmitModal({
                     <div className="space-y-2">
                       <img
                         src={compressedImage.dataUrl}
-                        alt="Compressed field preview"
+                        alt={M.evidenceSelectPhoto}
                         className="w-full h-36 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                       />
                       <p className="text-xs font-medium text-teal-800 dark:text-teal-400 tabular-nums">
-                        Low-Bandwidth Compression: {compressedImage.originalKb} KB →{' '}
-                        {compressedImage.compressedKb} KB ({compressedImage.savedPercent}% data saved)
+                        {compressedImage.originalKb} KB → {compressedImage.compressedKb} KB (
+                        {compressedImage.savedPercent}%)
                       </p>
                     </div>
                   )}
@@ -316,10 +318,10 @@ export function EvidenceSubmitModal({
                 <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between gap-3">
                   <div className="text-xs text-slate-700 dark:text-slate-300">
                     {recordingAudio
-                      ? 'Recording field voice note...'
+                      ? M.evidenceRecording
                       : audioDuration > 0
-                        ? `Audio clip ready (${audioDuration}s · Low-bitrate opus)`
-                        : 'Tap to record a short voice observation'}
+                        ? `${M.evidenceAudioReady} (${audioDuration}s)`
+                        : M.evidenceTapRecord}
                   </div>
                   <button
                     type="button"
@@ -333,12 +335,12 @@ export function EvidenceSubmitModal({
                     {recordingAudio ? (
                       <>
                         <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                        <span>Stop</span>
+                        <span>{M.evidenceStop}</span>
                       </>
                     ) : (
                       <>
                         <Mic className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{audioDuration > 0 ? 'Re-record' : 'Record'}</span>
+                        <span>{audioDuration > 0 ? M.evidenceRerecord : M.evidenceRecord}</span>
                       </>
                     )}
                   </button>
@@ -348,14 +350,14 @@ export function EvidenceSubmitModal({
               {evidenceType === 'Public Document Link' && (
                 <div className="space-y-1.5">
                   <label htmlFor="doc-url" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Public Document / Gazette URL
+                    {M.evidenceDocUrlLabel}
                   </label>
                   <input
                     id="doc-url"
                     type="url"
                     value={documentUrl}
                     onChange={(e) => setDocumentUrl(e.target.value)}
-                    placeholder="https://budget-office.gov.ng/..."
+                    placeholder="https://..."
                     className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-teal-600"
                   />
                 </div>
@@ -371,7 +373,7 @@ export function EvidenceSubmitModal({
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe what you observed on site (e.g., clinic roof panels installed, contractor equipment active)..."
+                  placeholder={M.evidenceDescPlaceholder}
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-teal-600"
                 />
               </div>
@@ -387,7 +389,7 @@ export function EvidenceSubmitModal({
                   <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>
                     {capturingGps
-                      ? 'Acquiring coordinates...'
+                      ? M.evidenceAcquiringGps
                       : coordinates
                         ? t.gpsCaptured
                         : t.captureGps}
@@ -396,7 +398,7 @@ export function EvidenceSubmitModal({
                 {coordinates && (
                   <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums text-center">
                     {coordinates} · {capturedAt}{' '}
-                    {locationSource === 'fallback' ? '(Area Reference)' : '(Device GPS)'}
+                    {locationSource === 'fallback' ? `(${M.evidenceAreaRef})` : `(${M.evidenceDeviceGps})`}
                   </p>
                 )}
               </div>

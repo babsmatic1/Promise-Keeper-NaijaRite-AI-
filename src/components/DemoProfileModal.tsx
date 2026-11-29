@@ -10,7 +10,6 @@ interface DemoProfileModalProps {
   t: UiDictionary;
   onClose: () => void;
   onSaveProfile: (updated: DemoProfile) => void;
-  onNotifyInApp: (title: string, body: string) => void;
 }
 
 export function DemoProfileModal({
@@ -19,8 +18,7 @@ export function DemoProfileModal({
   categories,
   t,
   onClose,
-  onSaveProfile,
-  onNotifyInApp
+  onSaveProfile
 }: DemoProfileModalProps) {
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [homeState, setHomeState] = useState<CivicState>(profile.homeState);
@@ -31,32 +29,33 @@ export function DemoProfileModal({
   const [notifFeedback, setNotifFeedback] = useState('');
   const [saved, setSaved] = useState(false);
 
+  const M = t.modalsUi;
+
   const handleEnableBrowserAlerts = async () => {
     setNotifFeedback('');
-    const title = 'Promise Keeper Civic Alerts Active';
-    const body = `Deadline alerts enabled for ${homeState} (${preferredCategory === 'All' ? 'All Categories' : preferredCategory}).`;
-
-    onNotifyInApp(title, body);
-
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      try {
-        let permission = Notification.permission;
-        if (permission === 'default') {
-          permission = await Notification.requestPermission();
-        }
-        if (permission === 'granted') {
-          new Notification(title, {
-            body,
-            icon: '/src/assets/images/promise_keeper_logo_1795961830340.jpg'
-          });
-        }
-      } catch {
-        // Fallback already triggered via inbuilt app notification
-      }
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotificationsEnabled(true);
+      setNotifFeedback(M.profileAlertsOnDesc);
+      return;
     }
 
-    setNotificationsEnabled(true);
-    setNotifFeedback('Inbuilt browser notifications enabled and test alert delivered.');
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        setNotificationsEnabled(true);
+        setNotifFeedback(M.profileAlertsOnDesc);
+        new Notification(`PoliVaults · ${M.profileTitle}`, {
+          body: `${homeState} (${preferredCategory === 'All' ? t.allCategories : t.sectorLabels[preferredCategory]})`,
+          icon: '/src/assets/images/promise_keeper_logo_1795961830340.jpg'
+        });
+      } else {
+        setNotificationsEnabled(false);
+        setNotifFeedback(M.profileAlertsOffDesc);
+      }
+    } catch {
+      setNotificationsEnabled(true);
+      setNotifFeedback(M.profileAlertsOnDesc);
+    }
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -91,13 +90,13 @@ export function DemoProfileModal({
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 tabular-nums">
-                {profile.civicHandle} · Joined {profile.joinedAt}
+                {profile.civicHandle} · {M.profileJoined} {profile.joinedAt}
               </p>
               <h2
                 id="demo-profile-title"
                 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate"
               >
-                Demo Citizen Profile
+                {M.profileTitle}
               </h2>
             </div>
           </div>
@@ -118,19 +117,19 @@ export function DemoProfileModal({
               <div className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                 {profile.remindersCount}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Reminders</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{M.profileReminders}</div>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-center">
               <div className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                 {profile.evidenceCount}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Evidence</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{M.profileEvidence}</div>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-center">
               <div className="text-sm font-bold text-teal-700 dark:text-teal-400 mt-1">
-                {notificationsEnabled ? 'Active' : 'Off'}
+                {notificationsEnabled ? M.profileActive : M.profileOff}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Alerts</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{M.profileAlerts}</div>
             </div>
           </div>
 
@@ -139,7 +138,7 @@ export function DemoProfileModal({
               htmlFor="profile-alias"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
-              Demo Display Alias (No real name required)
+              {M.profileAliasLabel}
             </label>
             <input
               id="profile-alias"
@@ -157,7 +156,7 @@ export function DemoProfileModal({
                 htmlFor="profile-state"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Preferred State
+                {M.profileStateLabel}
               </label>
               <div className="relative">
                 <MapPin
@@ -184,7 +183,7 @@ export function DemoProfileModal({
                 htmlFor="profile-category"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Focus Category
+                {M.profileCategoryLabel}
               </label>
               <select
                 id="profile-category"
@@ -195,7 +194,7 @@ export function DemoProfileModal({
                 <option value="All">{t.allCategories}</option>
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {t.sectorLabels[cat]}
                   </option>
                 ))}
               </select>
@@ -206,10 +205,10 @@ export function DemoProfileModal({
             <div className="space-y-0.5 min-w-0">
               <div className="text-xs font-bold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
                 <BellRing className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-                <span>Browser Promise Alerts</span>
+                <span>{M.profileBrowserAlerts}</span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {notificationsEnabled ? 'Inbuilt browser reminders enabled' : 'Tap to allow browser alerts'}
+                {notificationsEnabled ? M.profileAlertsOnDesc : M.profileAlertsOffDesc}
               </p>
             </div>
             <button
@@ -217,7 +216,7 @@ export function DemoProfileModal({
               onClick={handleEnableBrowserAlerts}
               className="min-h-[38px] px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
-              {notificationsEnabled ? 'Test Alert' : 'Enable'}
+              {notificationsEnabled ? M.profileTestAlert : M.profileEnable}
             </button>
           </div>
 
@@ -227,7 +226,7 @@ export function DemoProfileModal({
 
           <div className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
             <ShieldCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Stored locally in your browser only. Zero NIN, BVN, phone, or email needed.</span>
+            <span>{M.profileLocalNote}</span>
           </div>
 
           <button
@@ -237,12 +236,12 @@ export function DemoProfileModal({
             {saved ? (
               <>
                 <Check className="w-4 h-4" aria-hidden="true" />
-                <span>Profile Updated</span>
+                <span>{M.profileUpdated}</span>
               </>
             ) : (
               <>
                 <UserCheck className="w-4 h-4" aria-hidden="true" />
-                <span>Save &amp; Apply Filter</span>
+                <span>{M.profileSaveBtn}</span>
               </>
             )}
           </button>

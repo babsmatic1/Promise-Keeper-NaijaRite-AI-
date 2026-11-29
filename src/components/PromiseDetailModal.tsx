@@ -52,13 +52,15 @@ export function PromiseDetailModal({
         <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
-              <span className="font-semibold text-teal-700 dark:text-teal-400">{promise.tier}</span>
+              <span className="font-semibold text-teal-700 dark:text-teal-400">
+                {t.tierLabels[promise.tier]}
+              </span>
               <span aria-hidden="true">·</span>
               <span>{promise.state}</span>
               <span aria-hidden="true">·</span>
               <span>{promise.lgaOrZone}</span>
               <span aria-hidden="true">·</span>
-              <span>{promise.sector}</span>
+              <span>{t.sectorLabels[promise.sector]}</span>
             </div>
             <h2
               id="promise-detail-title"
@@ -156,7 +158,7 @@ export function PromiseDetailModal({
               className="min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold border border-teal-700/40 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 text-teal-900 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>WhatsApp Card</span>
+              <span>{t.modalsUi.whatsappCardBtn}</span>
             </button>
 
             <button
@@ -200,9 +202,9 @@ export function PromiseDetailModal({
                         {item.evidenceType === 'Public Document Link' && (
                           <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
                         )}
-                        <span>{item.observationType}</span>
+                        <span>{t.observationLabels[item.observationType]}</span>
                         <span className="text-slate-400 dark:text-slate-500 font-normal">
-                          · {item.evidenceType}
+                          · {t.evidenceLabels[item.evidenceType]}
                         </span>
                       </span>
                       <span className="text-slate-500 dark:text-slate-400 tabular-nums">
@@ -233,14 +235,14 @@ export function PromiseDetailModal({
 
                       {item.audioDurationSec && (
                         <span className="font-medium text-slate-700 dark:text-slate-300 tabular-nums">
-                          Audio Note · 0:{String(item.audioDurationSec).padStart(2, '0')}
+                          {t.modalsUi.audioNoteWord} · 0:{String(item.audioDurationSec).padStart(2, '0')}
                         </span>
                       )}
 
                       {item.documentUrl && (
                         <span className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-400">
                           <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                          <span>Citation Logged</span>
+                          <span>{t.modalsUi.citationLogged}</span>
                         </span>
                       )}
                     </div>

@@ -72,11 +72,11 @@ export function Sidebar({
           >
             <img
               src="/src/assets/images/promise_keeper_logo_1795961830340.jpg"
-              alt="Promise Keeper Logo"
+              alt="PoliVaults Logo"
               className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 object-cover shrink-0 bg-white"
             />
             <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
-              Promise Keeper
+              PoliVaults
             </span>
           </button>
           <button
@@ -177,7 +177,9 @@ export function Sidebar({
               <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t.reviewerMode}</span>
             </span>
-            <span className="text-xs opacity-85">{reviewerMode ? 'ON' : 'OFF'}</span>
+            <span className="text-xs opacity-85">
+              {reviewerMode ? t.modalsUi.profileActive : t.modalsUi.profileOff}
+            </span>
           </button>
 
           <button
@@ -194,7 +196,9 @@ export function Sidebar({
               )}
               <span>{darkMode ? t.lightMode : t.darkMode}</span>
             </span>
-            <span className="text-xs opacity-85">{darkMode ? 'DARK' : 'LIGHT'}</span>
+            <span className="text-xs opacity-85">
+              {darkMode ? t.darkMode : t.lightMode}
+            </span>
           </button>
         </div>
       </div>

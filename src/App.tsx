@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BellRing, Bot, Globe, Menu, Moon, Sun, UserCheck, X } from 'lucide-react';
+import { Bot, Globe, Menu, Moon, Sun, UserCheck } from 'lucide-react';
 import {
   ActiveView,
   CivicPromise,
@@ -105,32 +105,6 @@ export default function App() {
   const [pendingDestination, setPendingDestination] = useState<ActiveView | null>(null);
 
   const [remindedIds, setRemindedIds] = useState<Record<string, boolean>>({});
-  const [inAppNotifications, setInAppNotifications] = useState<
-    { id: string; title: string; body: string; timestamp: string; promiseId?: string }[]
-  >(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = window.localStorage.getItem('pk-inapp-notifications');
-      return raw
-        ? (JSON.parse(raw) as {
-            id: string;
-            title: string;
-            body: string;
-            timestamp: string;
-            promiseId?: string;
-          }[])
-        : [];
-    } catch {
-      return [];
-    }
-  });
-  const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
-  const [activeToast, setActiveToast] = useState<{
-    id: string;
-    title: string;
-    body: string;
-    promiseId?: string;
-  } | null>(null);
 
   const [detailPromiseId, setDetailPromiseId] = useState<string | null>(null);
   const [submitEvidencePromiseId, setSubmitEvidencePromiseId] = useState<string | null>(null);
@@ -138,30 +112,6 @@ export default function App() {
   const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
 
   const t = UI_TRANSLATIONS[language];
-
-  const pushInAppNotification = (title: string, body: string, promiseId?: string) => {
-    const newNotice = {
-      id: `notice-${Date.now()}`,
-      title,
-      body,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      promiseId
-    };
-    setInAppNotifications((prev) => {
-      const next = [newNotice, ...prev].slice(0, 10);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('pk-inapp-notifications', JSON.stringify(next));
-      }
-      return next;
-    });
-    setActiveToast({ id: newNotice.id, title, body, promiseId });
-  };
-
-  useEffect(() => {
-    if (!activeToast) return;
-    const timer = window.setTimeout(() => setActiveToast(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [activeToast]);
 
   const updateDemoProfile = (updater: (prev: DemoProfile | null) => DemoProfile | null) => {
     setDemoProfile((prev) => {
@@ -410,7 +360,7 @@ export default function App() {
 
   const handleOpenPlatformShare = () => {
     setSharePayload(
-      buildPlatformSharePayload(promises.length, totalVerifiedRecords, totalRemindingCount)
+      buildPlatformSharePayload(promises.length, totalVerifiedRecords, totalRemindingCount, t)
     );
   };
 
@@ -423,14 +373,14 @@ export default function App() {
 
   const handleOpenEvidenceShare = (promise: CivicPromise, item: EvidenceItem) => {
     setSubmitEvidencePromiseId(null);
-    setSharePayload(buildEvidenceSharePayload(promise, item, language));
+    setSharePayload(buildEvidenceSharePayload(promise, item, language, t));
   };
 
   const handleOpenLeaderboardShare = (
     zone: GeopoliticalZone | 'All 6 Zones',
     leader: ZoneOfficialRecord
   ) => {
-    setSharePayload(buildLeaderboardSharePayload(zone, leader));
+    setSharePayload(buildLeaderboardSharePayload(zone, leader, t));
   };
 
   const handleOpenNaijaRiteShare = (question: string, answerText: string) => {
@@ -438,117 +388,11 @@ export default function App() {
       buildNaijaRiteSharePayload(
         question,
         answerText,
-        selectedState === 'All' ? 'All States' : selectedState
+        selectedState === 'All' ? t.allStates : selectedState,
+        t
       )
     );
   };
-
-  const notificationBellControl = (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setNotificationsOpen((prev) => !prev)}
-        aria-expanded={notificationsOpen}
-        aria-label="Inbuilt promise notifications"
-        title="Promise Notifications"
-        className="relative min-h-[38px] min-w-[38px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 inline-flex items-center justify-center shrink-0 transition-colors"
-      >
-        <BellRing className="w-4 h-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-        {inAppNotifications.length > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-teal-700 dark:bg-teal-500 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
-            {inAppNotifications.length}
-          </span>
-        )}
-      </button>
-
-      {notificationsOpen && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden font-webapp">
-          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Inbuilt Notifications
-            </span>
-            {inAppNotifications.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setInAppNotifications([]);
-                  if (typeof window !== 'undefined') {
-                    window.localStorage.removeItem('pk-inapp-notifications');
-                  }
-                }}
-                className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          {inAppNotifications.length === 0 ? (
-            <p className="p-4 text-xs text-slate-500 dark:text-slate-400">
-              No reminder alerts yet. Tap Remind Official on any promise to enable alerts.
-            </p>
-          ) : (
-            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-              {inAppNotifications.map((item) => (
-                <div key={item.id} className="p-3.5 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                      {item.title}
-                    </span>
-                    <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
-                      {item.timestamp}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {item.body}
-                  </p>
-                  {item.promiseId && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotificationsOpen(false);
-                        setDetailPromiseId(item.promiseId!);
-                      }}
-                      className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
-                    >
-                      Open Promise
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-
-  const liveNotificationBanner = activeToast && (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed top-16 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-teal-500 dark:border-teal-600 rounded-2xl shadow-2xl p-4 flex items-start gap-3 font-webapp"
-    >
-      <div className="w-8 h-8 rounded-xl bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center shrink-0">
-        <BellRing className="w-4 h-4" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-          {activeToast.title}
-        </div>
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
-          {activeToast.body}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={() => setActiveToast(null)}
-        aria-label={t.close}
-        className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0"
-      >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
-  );
 
   const floatingNaijaRiteChatbot = activeView !== 'assistant' && (
     <div className="font-webapp">
@@ -559,7 +403,7 @@ export default function App() {
         className="fixed bottom-5 right-5 z-40 min-h-[50px] px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm sm:text-base font-semibold shadow-lg inline-flex items-center gap-2 transition-colors"
       >
         <Bot className="w-5 h-5 shrink-0" aria-hidden="true" />
-        <span>Ask NaijaRite</span>
+        <span>{t.askNaijaRiteFloating}</span>
       </button>
 
       {floatingChatOpen && (
@@ -567,7 +411,7 @@ export default function App() {
           <NaijaRiteChat
             promises={promises}
             language={language}
-            selectedState={selectedState === 'All' ? 'All States' : selectedState}
+            selectedState={selectedState === 'All' ? t.allStates : selectedState}
             selectedTier={selectedTier}
             t={t}
             compact
@@ -596,11 +440,11 @@ export default function App() {
             >
               <img
                 src="/src/assets/images/promise_keeper_logo_1795961830340.jpg"
-                alt="Promise Keeper Logo"
+                alt="PoliVaults Logo"
                 className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 object-cover bg-white shrink-0"
               />
               <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                Promise Keeper
+                PoliVaults
               </span>
             </a>
 
@@ -609,25 +453,31 @@ export default function App() {
                 href="#problem"
                 className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0"
               >
-                The Problem
+                {t.landing.navProblem}
+              </a>
+              <a
+                href="#infrastructure"
+                className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+              >
+                {t.landing.navInfra}
               </a>
               <a
                 href="#how-it-works"
                 className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0"
               >
-                How It Works
+                {t.landing.navHowItWorks}
               </a>
               <a
                 href="#faqs"
                 className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0"
               >
-                FAQs
+                {t.landing.navFaqs}
               </a>
               <a
                 href="#know-the-vault"
                 className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0"
               >
-                Know the Vault
+                {t.landing.navKnowVault}
               </a>
             </nav>
 
@@ -639,7 +489,7 @@ export default function App() {
                 onClick={() => navigateWithCheck('ledger')}
                 className="min-h-[42px] px-4 sm:px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm sm:text-base font-semibold whitespace-nowrap shrink-0 transition-colors"
               >
-                Enter {t.vaultTab}
+                {t.landing.enterVaultBtn}
               </button>
             </div>
           </div>
@@ -655,6 +505,10 @@ export default function App() {
             onChangeState={setSelectedState}
             onChangeTier={setSelectedTier}
             onNavigateToApp={navigateWithCheck}
+            onExploreSector={(sector) => {
+              setSelectedCategory(sector);
+              navigateWithCheck('ledger');
+            }}
             onOpenPromiseDetail={(id) => {
               setDetailPromiseId(id);
             }}
@@ -717,7 +571,6 @@ export default function App() {
               language={language}
               t={t}
               onClose={() => setReminderPromiseId(null)}
-              onNotifyInApp={pushInAppNotification}
               onReminderSaved={(_id, browserEnabled) => {
                 updateDemoProfile((prev) =>
                   prev
@@ -739,11 +592,11 @@ export default function App() {
         {sharePayload && (
           <WhatsAppShareModal
             payload={sharePayload}
+            t={t}
             onClose={() => setSharePayload(null)}
           />
         )}
 
-        {liveNotificationBanner}
         {floatingNaijaRiteChatbot}
       </div>
     );
@@ -796,7 +649,6 @@ export default function App() {
                 </button>
               )}
               {navbarLanguageSwitcher}
-              {notificationBellControl}
               {navbarThemeButton}
             </div>
           </div>
@@ -867,7 +719,7 @@ export default function App() {
                     >
                       {CATEGORY_OPTIONS.map((cat) => (
                         <option key={cat} value={cat}>
-                          {cat === 'All' ? t.allCategories : cat}
+                          {cat === 'All' ? t.allCategories : t.sectorLabels[cat]}
                         </option>
                       ))}
                     </select>
@@ -892,7 +744,7 @@ export default function App() {
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                             }`}
                           >
-                            {tier === 'All' ? t.allTiers : tier}
+                            {tier === 'All' ? t.allTiers : t.tierLabels[tier]}
                           </button>
                         );
                       })}
@@ -984,7 +836,7 @@ export default function App() {
             <NaijaRiteChat
               promises={promises}
               language={language}
-              selectedState={selectedState === 'All' ? 'All States' : selectedState}
+              selectedState={selectedState === 'All' ? t.allStates : selectedState}
               selectedTier={selectedTier}
               t={t}
               onShareAnswer={handleOpenNaijaRiteShare}
@@ -994,7 +846,6 @@ export default function App() {
       </div>
 
       {/* Floating Ask NaijaRite Real-Time Chatbot Drawer at Bottom-Right Corner */}
-      {liveNotificationBanner}
       {floatingNaijaRiteChatbot}
 
       {/* Modals */}
@@ -1030,7 +881,6 @@ export default function App() {
           language={language}
           t={t}
           onClose={() => setReminderPromiseId(null)}
-          onNotifyInApp={pushInAppNotification}
           onReminderSaved={(_id, browserEnabled) => {
             updateDemoProfile((prev) =>
               prev
@@ -1055,7 +905,6 @@ export default function App() {
           categories={CATEGORY_LIST}
           t={t}
           onClose={() => setProfileModalOpen(false)}
-          onNotifyInApp={(title, body) => pushInAppNotification(title, body)}
           onSaveProfile={(updated) => {
             updateDemoProfile(() => updated);
             setSelectedState(updated.homeState);
@@ -1067,6 +916,7 @@ export default function App() {
       {sharePayload && (
         <WhatsAppShareModal
           payload={sharePayload}
+          t={t}
           onClose={() => setSharePayload(null)}
         />
       )}

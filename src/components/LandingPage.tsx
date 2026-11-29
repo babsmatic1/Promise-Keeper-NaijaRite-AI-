@@ -5,14 +5,17 @@ import {
   Award,
   BarChart3,
   Bot,
+  Building2,
   Camera,
   ChevronDown,
   Compass,
   ExternalLink,
   FileSearch,
+  Hospital,
   Layers,
   Lock,
   MessageCircle,
+  Route,
   Scale,
   Shield,
   ShieldCheck,
@@ -26,7 +29,8 @@ import {
   CivicState,
   LanguageCode,
   OfficeTier,
-  PromiseStatus
+  PromiseStatus,
+  SectorName
 } from '../types';
 import { UiDictionary } from '../data/translations';
 
@@ -39,33 +43,13 @@ interface LandingPageProps {
   onChangeState: (state: 'All' | CivicState) => void;
   onChangeTier: (tier: 'All' | OfficeTier) => void;
   onNavigateToApp: (view: ActiveView) => void;
+  onExploreSector?: (sector: SectorName) => void;
   onOpenPromiseDetail: (promiseId: string) => void;
   onSharePlatform: () => void;
   onSharePromise: (promise: CivicPromise) => void;
 }
 
-const FAQ_ITEMS: { q: string; a: string; icon: 'shield' | 'layers' | 'bell' | 'bot' }[] = [
-  {
-    icon: 'shield',
-    q: 'Do I need a NIN, BVN, or personal ID to enter the Vault?',
-    a: 'No. Promise Keeper requires zero personal identification. Use demo code 12345678 to create an anonymous Demo Citizen profile and preview the Vault.'
-  },
-  {
-    icon: 'layers',
-    q: 'How are Federal, State, and LGA promises separated?',
-    a: 'Every commitment is tagged to its exact Office Tier (Federal, State, or LGA), Category, and linked to a public budget citation.'
-  },
-  {
-    icon: 'bell',
-    q: 'How do Promise Reminders work?',
-    a: 'Anyone can enable inbuilt browser notifications on a promise to receive instant alerts alongside shareable WhatsApp and SMS reminders.'
-  },
-  {
-    icon: 'bot',
-    q: 'What can I ask NaijaRite AI?',
-    a: 'Chat in English, Pidgin, Hausa, Igbo, or Yoruba to verify promise statuses, budget citations, and field updates in real time.'
-  }
-];
+const FAQ_ICONS: ('shield' | 'layers' | 'bell' | 'bot')[] = ['shield', 'layers', 'bell', 'bot'];
 
 function FaqIcon({ kind }: { kind: 'shield' | 'layers' | 'bell' | 'bot' }) {
   const cls = 'w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0';
@@ -79,9 +63,58 @@ export function LandingPage({
   promises,
   t,
   onNavigateToApp,
+  onExploreSector,
   onSharePlatform
 }: LandingPageProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const L = t.landing;
+
+  const markImageFailed = (key: string) => {
+    setFailedImages((prev) => ({ ...prev, [key]: true }));
+  };
+
+  const infrastructureCards: {
+    key: string;
+    sector: SectorName;
+    title: string;
+    desc: string;
+    imageSrc: string;
+    imageAlt: string;
+    count: number;
+    icon: 'hospital' | 'road' | 'security';
+  }[] = [
+    {
+      key: 'hospital',
+      sector: 'Healthcare',
+      title: L.infraHospitalTitle,
+      desc: L.infraHospitalDesc,
+      imageSrc: '/src/assets/images/infra_hospital_center_1795969657884.jpg',
+      imageAlt: L.infraHospitalTitle,
+      count: promises.filter((p) => p.sector === 'Healthcare').length,
+      icon: 'hospital'
+    },
+    {
+      key: 'road',
+      sector: 'Road & Logistics',
+      title: L.infraRoadTitle,
+      desc: L.infraRoadDesc,
+      imageSrc: '/src/assets/images/infra_road_highway_1795969657714.jpg',
+      imageAlt: L.infraRoadTitle,
+      count: promises.filter((p) => p.sector === 'Road & Logistics').length,
+      icon: 'road'
+    },
+    {
+      key: 'security',
+      sector: 'Security',
+      title: L.infraSecurityTitle,
+      desc: L.infraSecurityDesc,
+      imageSrc: '/src/assets/images/infra_security_outpost_1795969659177.jpg',
+      imageAlt: L.infraSecurityTitle,
+      count: promises.filter((p) => p.sector === 'Security').length,
+      icon: 'security'
+    }
+  ];
 
   const totalVerifiedRecords = promises.reduce(
     (sum, item) => sum + item.verifiedEvidence.length,
@@ -140,17 +173,17 @@ export function LandingPage({
 
   return (
     <div className="font-landing w-full">
-      {/* SECTION 1: CENTERED / MINIMALIST HERO */}
+      {/* SECTION 1: CENTERED HERO WITH FEATURED INFRASTRUCTURE SHOWCASE */}
       <section
         id="hero"
-        className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-8 py-12 sm:py-16 transition-colors"
+        className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-8 pt-10 sm:pt-14 pb-10 sm:pb-12 transition-colors"
       >
-        <div className="max-w-4xl mx-auto text-center space-y-6">
+        <div className="max-w-4xl mx-auto text-center space-y-5">
           <div className="inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold tracking-wide uppercase text-teal-700 dark:text-teal-400">
-            <span>An evidence based tracker that logs the pledge and what follows after the vote.</span>
+            <span>{L.heroEyebrow}</span>
           </div>
 
-          <h1 className="text-[clamp(2.4rem,5vw,4rem)] font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-[1.12] text-balance">
+          <h1 className="text-[clamp(2.3rem,4.8vw,3.9rem)] font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-[1.12] text-balance">
             {t.heroHeadline}
           </h1>
 
@@ -162,12 +195,59 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => onNavigateToApp('ledger')}
-              className="min-h-[52px] px-7 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-colors whitespace-nowrap"
+              className="min-h-[52px] px-7 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-colors whitespace-nowrap shrink-0"
             >
               <span>{t.heroCtaPrimary}</span>
               <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />
             </button>
           </div>
+        </div>
+
+        {/* Featured Infrastructure Photograph inside Hero */}
+        <div className="max-w-6xl mx-auto mt-8 sm:mt-10">
+          <button
+            type="button"
+            onClick={() =>
+              onExploreSector ? onExploreSector('Healthcare') : onNavigateToApp('ledger')
+            }
+            className="group relative w-full block aspect-video max-h-[500px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-teal-950 via-slate-900 to-slate-950 text-left focus-visible:outline-2 focus-visible:outline-teal-600"
+          >
+            {!failedImages.hero ? (
+              <img
+                src="/src/assets/images/infra_hospital_center_1795969657884.jpg"
+                alt={L.heroImageCaptionTitle}
+                referrerPolicy="no-referrer"
+                onError={() => markImageFailed('hero')}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-teal-300 p-6">
+                <Hospital className="w-12 h-12" aria-hidden="true" />
+                <span className="text-lg font-semibold text-white">{L.heroImageCaptionTitle}</span>
+              </div>
+            )}
+
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent pointer-events-none" />
+
+            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-1 max-w-2xl">
+                <p className="text-xs sm:text-sm font-semibold text-teal-300 tracking-wide">
+                  {t.sectorLabels.Healthcare} · {t.sectorLabels['Road & Logistics']} ·{' '}
+                  {t.sectorLabels.Security}
+                </p>
+                <h2 className="text-lg sm:text-2xl font-bold text-white leading-snug">
+                  {L.heroImageCaptionTitle}
+                </h2>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed hidden sm:block">
+                  {L.heroImageCaptionSub}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-white group-hover:text-teal-300 transition-colors whitespace-nowrap shrink-0">
+                <span>{L.infraInspectAction}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </span>
+            </div>
+          </button>
         </div>
       </section>
 
@@ -179,10 +259,10 @@ export function LandingPage({
         <div className="max-w-3xl mx-auto text-center space-y-2">
           <div className="inline-flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
             <Scale className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>The Problem &amp; Purpose</span>
+            <span>{L.problemEyebrow}</span>
           </div>
           <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-slate-100 tracking-tight text-balance">
-            Closing the Gap Between Pledges and Delivery
+            {L.problemHeading}
           </h2>
         </div>
 
@@ -191,134 +271,186 @@ export function LandingPage({
           <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3.5 transition-colors">
             <div className="inline-flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-400">
               <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Why Promises Fade</span>
+              <span>{L.problemCardBadge}</span>
             </div>
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              Campaign pledges lack a public paper trail
+              {L.problemCardTitle}
             </h3>
             <ul className="space-y-2.5 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              <li>
-                <strong className="text-slate-900 dark:text-slate-100">No central record:</strong> Town hall commitments are scattered and forgotten after elections.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-slate-100">Blurred office tiers:</strong> Voters rarely know if a road or clinic sits with Federal, State, or LGA offices.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-slate-100">Unchecked claims:</strong> Completed announcements rarely match conditions in the community.
-              </li>
+              {L.problemBullets.map((item) => (
+                <li key={item.bold}>
+                  <strong className="text-slate-900 dark:text-slate-100">{item.bold}</strong>{' '}
+                  {item.text}
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Why Promise Keeper Exists */}
+          {/* Why PoliVaults Exists */}
           <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3.5 transition-colors">
             <div className="inline-flex items-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-400">
               <ShieldCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>The Promise Keeper Solution</span>
+              <span>{L.solutionCardBadge}</span>
             </div>
             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              One neutral civic Vault built for everyday citizens
+              {L.solutionCardTitle}
             </h3>
             <ul className="space-y-2.5 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              <li>
-                <strong className="text-slate-900 dark:text-slate-100">Logged with budgets:</strong> Exact quotes, deadlines, KPIs, and budget lines in one place.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-slate-100">Street level proof:</strong> Residents share GPS tagged photos or voice notes privately.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-slate-100">Instant browser alerts:</strong> Five languages, sector filters, and inbuilt deadline reminders.
-              </li>
+              {L.solutionBullets.map((item) => (
+                <li key={item.bold}>
+                  <strong className="text-slate-900 dark:text-slate-100">{item.bold}</strong>{' '}
+                  {item.text}
+                </li>
+              ))}
             </ul>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: HOW PROMISEKEEPER WORKS */}
+      {/* SECTION 3: TRACKED PUBLIC INFRASTRUCTURE (HOSPITALS, ROADS & SECURITY) */}
+      <section
+        id="infrastructure"
+        className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-8 py-10 sm:py-12 space-y-7 transition-colors"
+      >
+        <div className="max-w-3xl mx-auto text-center space-y-2.5">
+          <div className="inline-flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+            <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{L.infraEyebrow}</span>
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-slate-100 tracking-tight text-balance">
+            {L.infraHeading}
+          </h2>
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+            {L.infraSubhead}
+          </p>
+        </div>
+
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
+          {infrastructureCards.map((card) => (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() =>
+                onExploreSector ? onExploreSector(card.sector) : onNavigateToApp('ledger')
+              }
+              className="group bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden text-left flex flex-col hover:border-teal-600/60 dark:hover:border-teal-500/60 transition-colors focus-visible:outline-2 focus-visible:outline-teal-600"
+            >
+              <div className="w-full aspect-video overflow-hidden bg-gradient-to-br from-teal-950 via-slate-900 to-slate-950 relative">
+                {!failedImages[card.key] ? (
+                  <img
+                    src={card.imageSrc}
+                    alt={card.imageAlt}
+                    referrerPolicy="no-referrer"
+                    onError={() => markImageFailed(card.key)}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-teal-300">
+                    {card.icon === 'hospital' ? (
+                      <Hospital className="w-10 h-10" aria-hidden="true" />
+                    ) : card.icon === 'road' ? (
+                      <Route className="w-10 h-10" aria-hidden="true" />
+                    ) : (
+                      <ShieldCheck className="w-10 h-10" aria-hidden="true" />
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-400 tabular-nums">
+                    <span>
+                      {card.count} {L.promisesWord}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {t.tierLabels.Federal} / {t.tierLabels.State} / {t.tierLabels.LGA}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                    {card.title}
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {card.desc}
+                  </p>
+                </div>
+
+                <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-teal-700 dark:text-teal-400 group-hover:translate-x-0.5 transition-transform whitespace-nowrap">
+                  <span>{L.infraInspectAction}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 4: HOW POLIVAULTS WORKS */}
       <section
         id="how-it-works"
-        className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-8 py-10 sm:py-12 space-y-6 transition-colors"
+        className="w-full border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-4 sm:px-8 py-10 sm:py-12 space-y-6 transition-colors"
       >
         <div className="max-w-3xl mx-auto text-center space-y-2">
           <div className="inline-flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
             <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>How PromiseKeeper Works</span>
+            <span>{L.howEyebrow}</span>
           </div>
           <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            From Pledge to Verified Proof
+            {L.howHeading}
           </h2>
         </div>
 
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2.5 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-teal-700 dark:text-teal-400">01. Filter</span>
-              <SlidersHorizontal className="w-5 h-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Pick Category &amp; Office Tier
-            </h3>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Browse Healthcare, Security, Road &amp; Logistics, Education, or Agriculture pledges across tiers.
-            </p>
-          </div>
-
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2.5 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-teal-700 dark:text-teal-400">02. Inspect</span>
-              <FileSearch className="w-5 h-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Check Budgets &amp; Quotes
-            </h3>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Read commitments across five languages with official budget citations and measurable KPIs.
-            </p>
-          </div>
-
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2.5 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-teal-700 dark:text-teal-400">03. Verify</span>
-              <Camera className="w-5 h-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Log Field Proof
-            </h3>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Submit compressed photos or voice notes with GPS tags, while personal identity stays hidden.
-            </p>
-          </div>
-
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2.5 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-teal-700 dark:text-teal-400">04. Ask</span>
-              <Bot className="w-5 h-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Chat with NaijaRite
-            </h3>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Verify project records in real time or set browser deadline reminders on any promise.
-            </p>
-          </div>
+          {L.howSteps.map((stepItem, idx) => {
+            const StepIcon =
+              idx === 0
+                ? SlidersHorizontal
+                : idx === 1
+                  ? FileSearch
+                  : idx === 2
+                    ? Camera
+                    : Bot;
+            return (
+              <div
+                key={stepItem.step}
+                className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2.5 transition-colors"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-teal-700 dark:text-teal-400">
+                    {stepItem.step}
+                  </span>
+                  <StepIcon className="w-5 h-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {stepItem.title}
+                </h3>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {stepItem.desc}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* SECTION 4: FAQS SECTION */}
+      {/* SECTION 5: FAQS SECTION */}
       <section
         id="faqs"
-        className="w-full border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-4 sm:px-8 py-10 sm:py-12 space-y-6 transition-colors"
+        className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 sm:px-8 py-10 sm:py-12 space-y-6 transition-colors"
       >
         <div className="max-w-3xl mx-auto text-center space-y-2">
           <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Frequently Asked Questions
+            {L.faqHeading}
           </h2>
         </div>
 
-        <div className="max-w-4xl mx-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden transition-colors">
-          {FAQ_ITEMS.map((faq, idx) => {
+        <div className="max-w-4xl mx-auto bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden transition-colors">
+          {L.faqs.map((faq, idx) => {
             const isOpen = openFaqIndex === idx;
+            const iconKind = FAQ_ICONS[idx % FAQ_ICONS.length];
             return (
-              <div key={faq.q}>
+              <div key={idx}>
                 <button
                   type="button"
                   onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
@@ -326,7 +458,7 @@ export function LandingPage({
                   className="w-full min-h-[58px] px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <FaqIcon kind={faq.icon} />
+                    <FaqIcon kind={iconKind} />
                     <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                       {faq.q}
                     </span>
@@ -357,13 +489,14 @@ export function LandingPage({
         <div className="max-w-3xl mx-auto text-center space-y-3">
           <div className="inline-flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
             <Vault className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Know the Vault</span>
+            <span>{L.knowEyebrow}</span>
           </div>
           <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-balance text-slate-900 dark:text-white">
-            Step Inside the Civic Accountability Vault
+            {L.knowHeading}
           </h2>
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            Explore {promises.length} logged commitments, compare the 6 Zone Leaderboard, or verify field evidence in real time.
+            {L.knowSubcopyPrefix} {promises.length} {L.knowSubcopyMiddle}{' '}
+            {L.knowSubcopySuffix}
           </p>
 
           <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
@@ -373,7 +506,7 @@ export function LandingPage({
               className="min-h-[50px] px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Enter the Vault (Code: 12345678)</span>
+              <span>{L.enterCodeBtn}</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
             <button
@@ -392,11 +525,15 @@ export function LandingPage({
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm sm:text-base">
             <span className="inline-flex items-center gap-2 font-bold text-slate-900 dark:text-white">
               <BarChart3 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" aria-hidden="true" />
-              <span>Live Vault Tracker · {promises.length} Promises</span>
+              <span>
+                {L.liveTrackerPrefix} · {promises.length} {L.promisesWord}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 tabular-nums">
               <ShieldCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" aria-hidden="true" />
-              <span>{totalVerifiedRecords} Verified Evidence Records</span>
+              <span>
+                {totalVerifiedRecords} {L.verifiedRecordsSuffix}
+              </span>
             </span>
           </div>
 
@@ -446,10 +583,10 @@ export function LandingPage({
           <div className="rounded-2xl border border-teal-200 dark:border-teal-500/40 bg-white dark:bg-slate-800/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs transition-colors">
             <div className="space-y-1">
               <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                Join the Promise Keeper WhatsApp Channel
+                {L.whatsappTitle}
               </h3>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-                Receive weekly Vault alerts and neutral project updates directly on WhatsApp.
+                {L.whatsappDesc}
               </p>
             </div>
 
@@ -460,7 +597,7 @@ export function LandingPage({
               className="min-h-[50px] px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition-colors"
             >
               <MessageCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Join WhatsApp Channel</span>
+              <span>{L.joinWhatsappBtn}</span>
               <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
           </div>
@@ -475,47 +612,52 @@ export function LandingPage({
             <div className="flex items-center gap-2.5">
               <img
                 src="/src/assets/images/promise_keeper_logo_1795961830340.jpg"
-                alt="Promise Keeper Logo"
+                alt="PoliVaults Logo"
                 className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 object-cover bg-white shrink-0"
               />
               <span className="font-bold text-lg text-slate-900 dark:text-slate-100">
-                Promise Keeper
+                PoliVaults
               </span>
             </div>
             <p className="text-sm sm:text-base leading-relaxed">
-              Nonpartisan civic accountability platform built for everyday citizens. <br /> All officials and budget citations shown are neutral, fictional demonstration records with zero party affiliation.
+              {L.footerBrandLine1} <br /> {L.footerBrandLine2}
             </p>
           </div>
 
           {/* Landing Sections Menu */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-              Home Sections
+              {L.footerSectionsHeading}
             </h3>
             <ul className="space-y-2 text-sm sm:text-base">
               <li>
                 <a href="#hero" className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors">
-                  Home
+                  {L.footerHomeLink}
                 </a>
               </li>
               <li>
                 <a href="#problem" className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors">
-                  The Problem &amp; Purpose
+                  {L.problemEyebrow}
+                </a>
+              </li>
+              <li>
+                <a href="#infrastructure" className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors">
+                  {L.navInfra}
                 </a>
               </li>
               <li>
                 <a href="#how-it-works" className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors">
-                  How PromiseKeeper Works
+                  {L.howEyebrow}
                 </a>
               </li>
               <li>
                 <a href="#faqs" className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors">
-                  FAQs
+                  {L.navFaqs}
                 </a>
               </li>
               <li>
                 <a href="#know-the-vault" className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors">
-                  Know the Vault
+                  {L.navKnowVault}
                 </a>
               </li>
             </ul>
@@ -524,7 +666,7 @@ export function LandingPage({
           {/* Web App Features Menu */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-              Platform Tools
+              {L.footerToolsHeading}
             </h3>
             <ul className="space-y-2 text-sm sm:text-base">
               <li>
@@ -569,7 +711,7 @@ export function LandingPage({
           {/* Community & WhatsApp Loop Menu */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-              Community &amp; Access
+              {L.footerCommunityHeading}
             </h3>
             <ul className="space-y-2 text-sm sm:text-base">
               <li>
@@ -580,7 +722,7 @@ export function LandingPage({
                   className="inline-flex items-center gap-1.5 font-semibold text-teal-700 dark:text-teal-400 hover:underline"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Join WhatsApp Channel</span>
+                  <span>{L.joinWhatsappBtn}</span>
                   <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </a>
               </li>
@@ -590,14 +732,15 @@ export function LandingPage({
                   onClick={onSharePlatform}
                   className="hover:text-teal-700 dark:hover:text-teal-400 transition-colors text-left"
                 >
-                  Share Scorecard to WhatsApp
+                  {L.footerShareScorecard}
                 </button>
               </li>
               <li className="text-sm text-slate-500 dark:text-slate-400">
-                Preview Demo Code: <strong className="text-slate-800 dark:text-slate-200 tabular-nums">12345678</strong>
+                {L.footerDemoCodeLabel}{' '}
+                <strong className="text-slate-800 dark:text-slate-200 tabular-nums">12345678</strong>
               </li>
               <li className="text-sm text-slate-500 dark:text-slate-400">
-                No NIN, BVN, or login required.
+                {L.footerNoIdLine}
               </li>
             </ul>
           </div>
@@ -606,11 +749,9 @@ export function LandingPage({
         {/* Bottom Copyright Row */}
         <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
           <p>
-            &copy; {new Date().getFullYear()} Promise Keeper. All rights reserved.
+            &copy; {new Date().getFullYear()} {L.footerRights}
           </p>
-          <p>
-            Nonpartisan civic accountability tracker · English, Pidgin, Hausa, Igbo &amp; Yorùbá
-          </p>
+          <p>{L.footerTrackTag}</p>
         </div>
       </footer>
     </div>

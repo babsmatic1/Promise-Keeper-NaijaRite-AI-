@@ -78,6 +78,8 @@ export function ZoneLeaderboardView({
     return [...subset].sort((a, b) => b[sortBy] - a[sortBy]);
   }, [liveRecords, selectedZone, sortBy]);
 
+  const L = t.leaderboardUi;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -98,23 +100,23 @@ export function ZoneLeaderboardView({
             className="min-h-[46px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap transition-colors"
           >
             <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Share Zone Scorecard</span>
+            <span>{L.shareZoneScorecard}</span>
           </button>
         )}
       </section>
 
       {/* Leading Official Spotlight in Every Geopolitical Zone (6 Cards) */}
-      <section aria-label="Zone Leaders Spotlight" className="space-y-3">
+      <section aria-label={L.leadingTitle} className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
-            Leading Participating Official by Geopolitical Zone
+            {L.leadingTitle}
           </h2>
           <div className="flex items-center gap-2">
             <label
               htmlFor="leaderboard-sort"
               className="text-sm font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap"
             >
-              Rank by:
+              {L.rankBy}
             </label>
             <select
               id="leaderboard-sort"
@@ -122,10 +124,10 @@ export function ZoneLeaderboardView({
               onChange={(e) => setSortBy(e.target.value as SortKey)}
               className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-teal-600"
             >
-              <option value="deliveryRatePct">KPI Delivery Rate (%)</option>
-              <option value="promisesKept">Kept Commitments</option>
-              <option value="verifiedSubmissions">Verified Field Records</option>
-              <option value="citizenResponses">Citizen Participation</option>
+              <option value="deliveryRatePct">{L.sortDelivery}</option>
+              <option value="promisesKept">{L.sortKept}</option>
+              <option value="verifiedSubmissions">{L.sortVerified}</option>
+              <option value="citizenResponses">{L.sortCitizens}</option>
             </select>
           </div>
         </div>
@@ -146,7 +148,7 @@ export function ZoneLeaderboardView({
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-bold text-teal-700 dark:text-teal-400">
-                      {zone}
+                      {t.zoneLabels[zone]}
                     </p>
                     <span className="inline-flex items-center gap-1 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                       <Award className="w-4 h-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
@@ -159,16 +161,16 @@ export function ZoneLeaderboardView({
                       {leader.officialName}
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400">
-                      {leader.office} · {leader.tier} · {leader.stateLabel}
+                      {leader.office} · {t.tierLabels[leader.tier]} · {leader.stateLabel}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-600 dark:text-slate-400">Delivery Rate</span>
+                    <span className="text-slate-600 dark:text-slate-400">{L.deliveryRate}</span>
                     <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                      {leader.deliveryRatePct}% ({leader.promisesKept}/{leader.promisesLogged} Kept)
+                      {leader.deliveryRatePct}% ({leader.promisesKept}/{leader.promisesLogged} {L.keptWord})
                     </span>
                   </div>
                   <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -178,7 +180,9 @@ export function ZoneLeaderboardView({
                     />
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums pt-0.5">
-                    <span>{leader.verifiedSubmissions} Verified Records</span>
+                    <span>
+                      {leader.verifiedSubmissions} {L.verifiedRecordsWord}
+                    </span>
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -186,14 +190,14 @@ export function ZoneLeaderboardView({
                         className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400 hover:underline"
                       >
                         <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                        <span>Share</span>
+                        <span>{L.shareWord}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setSelectedZone(isSelected ? 'All' : zone)}
                         className="font-semibold text-slate-700 dark:text-slate-300 hover:underline"
                       >
-                        {isSelected ? 'Show All' : 'Filter'}
+                        {isSelected ? L.showAllWord : L.filterWord}
                       </button>
                     </div>
                   </div>
@@ -233,7 +237,7 @@ export function ZoneLeaderboardView({
                     : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                 }`}
               >
-                {zone}
+                {t.zoneLabels[zone]}
               </button>
             );
           })}
@@ -244,14 +248,14 @@ export function ZoneLeaderboardView({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
-                <th className="py-3.5 px-4">Rank</th>
-                <th className="py-3.5 px-4">Official &amp; Office</th>
-                <th className="py-3.5 px-4">Geopolitical Zone</th>
-                <th className="py-3.5 px-4 text-right">Kept / Logged</th>
-                <th className="py-3.5 px-4 text-right">Delivery Rate</th>
-                <th className="py-3.5 px-4 text-right">Verified Proof</th>
-                <th className="py-3.5 px-4 text-right">Citizens</th>
-                <th className="py-3.5 px-4 text-right">Vault</th>
+                <th className="py-3.5 px-4">{L.colRank}</th>
+                <th className="py-3.5 px-4">{L.colOfficial}</th>
+                <th className="py-3.5 px-4">{L.colZone}</th>
+                <th className="py-3.5 px-4 text-right">{L.colKeptLogged}</th>
+                <th className="py-3.5 px-4 text-right">{L.colDelivery}</th>
+                <th className="py-3.5 px-4 text-right">{L.colVerifiedProof}</th>
+                <th className="py-3.5 px-4 text-right">{L.colCitizens}</th>
+                <th className="py-3.5 px-4 text-right">{L.colVault}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-base">
@@ -268,12 +272,12 @@ export function ZoneLeaderboardView({
                       {row.officialName}
                     </div>
                     <div className="text-sm text-slate-500 dark:text-slate-400">
-                      {row.office} · {row.tier}
+                      {row.office} · {t.tierLabels[row.tier]}
                     </div>
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="text-sm font-semibold text-teal-700 dark:text-teal-400">
-                      {row.zone}
+                      {t.zoneLabels[row.zone]}
                     </div>
                     <div className="text-sm text-slate-500 dark:text-slate-400">
                       {row.stateLabel}
@@ -298,11 +302,13 @@ export function ZoneLeaderboardView({
                         onClick={() => onInspectInVault(row.vaultFilterState, row.linkedPromiseId)}
                         className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold hover:bg-slate-800 dark:hover:bg-white whitespace-nowrap"
                       >
-                        <span>Inspect</span>
+                        <span>{L.inspectWord}</span>
                         <ChevronRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     ) : (
-                      <span className="text-sm text-slate-400 dark:text-slate-500">Zone Summary</span>
+                      <span className="text-sm text-slate-400 dark:text-slate-500">
+                        {L.zoneSummaryWord}
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -322,7 +328,7 @@ export function ZoneLeaderboardView({
                       #{index + 1}
                     </span>
                     <span className="font-semibold text-teal-700 dark:text-teal-400">
-                      {row.zone}
+                      {t.zoneLabels[row.zone]}
                     </span>
                     <span className="text-slate-400">·</span>
                     <span className="text-slate-500 dark:text-slate-400">{row.stateLabel}</span>
@@ -331,7 +337,7 @@ export function ZoneLeaderboardView({
                     {row.officialName}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-slate-400">
-                    {row.office} · {row.tier}
+                    {row.office} · {t.tierLabels[row.tier]}
                   </p>
                 </div>
                 <span className="text-lg font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
@@ -343,16 +349,20 @@ export function ZoneLeaderboardView({
                 <span className="inline-flex items-center gap-1">
                   <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
                   <span>
-                    {row.promisesKept}/{row.promisesLogged} Kept
+                    {row.promisesKept}/{row.promisesLogged} {L.keptWord}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <FileCheck2 className="w-4 h-4 text-slate-400" aria-hidden="true" />
-                  <span>{row.verifiedSubmissions} Proof</span>
+                  <span>
+                    {row.verifiedSubmissions} {L.proofWord}
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Users className="w-4 h-4 text-slate-400" aria-hidden="true" />
-                  <span>{row.citizenResponses.toLocaleString()} Citizens</span>
+                  <span>
+                    {row.citizenResponses.toLocaleString()} {L.citizensWord}
+                  </span>
                 </span>
               </div>
 
@@ -363,7 +373,9 @@ export function ZoneLeaderboardView({
                   className="w-full min-h-[44px] rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold inline-flex items-center justify-center gap-1"
                 >
                   <MapPin className="w-4 h-4" aria-hidden="true" />
-                  <span>Inspect in {t.vaultTab}</span>
+                  <span>
+                    {L.inspectInWord} {t.vaultTab}
+                  </span>
                 </button>
               )}
             </div>

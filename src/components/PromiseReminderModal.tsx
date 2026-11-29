@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import {
   BellOff,
   BellRing,
@@ -20,7 +20,6 @@ interface PromiseReminderModalProps {
   t: UiDictionary;
   onClose: () => void;
   onReminderSaved: (promiseId: string, browserEnabled: boolean) => void;
-  onNotifyInApp: (title: string, body: string, promiseId: string) => void;
   onOpenWhatsAppLoop: (promise: CivicPromise) => void;
 }
 
@@ -44,12 +43,14 @@ export function PromiseReminderModal({
   t,
   onClose,
   onReminderSaved,
-  onNotifyInApp,
   onOpenWhatsAppLoop
 }: PromiseReminderModalProps) {
   const [channel, setChannel] = useState<AlertChannel>('Browser Notification');
   const [contact, setContact] = useState('');
   const [validationError, setValidationError] = useState('');
+  const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>(
+    'default'
+  );
   const [browserAlertActive, setBrowserAlertActive] = useState<boolean>(() =>
     Boolean(getSavedReminders()[promise.id])
   );
@@ -66,7 +67,17 @@ export function PromiseReminderModal({
     state: promise.state
   });
 
-  const shareText = `*Public Accountability Reminder (Promise Keeper)*\n${promise.officialName} (${promise.office}) committed to "${copy.summary}" for ${promise.lgaOrZone}, ${promise.state} by ${promise.targetDeadline}.\n*Status:* ${t.statusLabels[promise.status]} (${copy.kpiLabel})\n\nAdd your reminder or verify field updates here:\n${deepLink}`;
+  const M = t.modalsUi;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setBrowserPermission('unsupported');
+      return;
+    }
+    setBrowserPermission(Notification.permission);
+  }, []);
+
+  const shareText = `*${t.reminderModalTitle} (PoliVaults)*\n${promise.officialName} (${promise.office}) — "${copy.summary}" (${promise.lgaOrZone}, ${promise.state}, ${t.deadline}: ${promise.targetDeadline}).\n*${t.statusFilterLabel}:* ${t.statusLabels[promise.status]} (${copy.kpiLabel})\n\n${deepLink}`;
 
   const persistReminderFlag = (enabled: boolean) => {
     if (typeof window === 'undefined') return;
@@ -75,48 +86,58 @@ export function PromiseReminderModal({
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
   };
 
-  const triggerInbuiltBrowserNotification = async () => {
+  const triggerInbuiltBrowserNotification = async (): Promise<boolean> => {
     setStatusMessage('');
-    const alertTitle = `Promise Reminder · ${promise.officialName}`;
-    const alertBody = `${copy.summary} (${t.deadline}: ${promise.targetDeadline} · ${t.statusLabels[promise.status]})`;
-
-    // Always deliver our inbuilt app notification immediately so reminders work in every browser & iframe
-    onNotifyInApp(alertTitle, alertBody, promise.id);
-
-    // Also trigger native browser Notification API when permitted
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      try {
-        let permission = Notification.permission;
-        if (permission === 'default') {
-          permission = await Notification.requestPermission();
-        }
-        if (permission === 'granted') {
-          new Notification(alertTitle, {
-            body: alertBody,
-            icon: '/src/assets/images/promise_keeper_logo_1795961830340.jpg',
-            tag: `pk-reminder-${promise.id}`
-          });
-        }
-      } catch {
-        // Embedded iframe or strict browser policies use the inbuilt app notification banner
-      }
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setBrowserPermission('unsupported');
+      setBrowserAlertActive(true);
+      persistReminderFlag(true);
+      setStatusMessage(t.subscribedSuccess);
+      return true;
     }
 
-    setBrowserAlertActive(true);
-    persistReminderFlag(true);
-    setStatusMessage('Inbuilt reminder notifications are active and a live alert was delivered.');
+    try {
+      const permission =
+        Notification.permission === 'granted'
+          ? 'granted'
+          : await Notification.requestPermission();
+      setBrowserPermission(permission);
+
+      if (permission === 'granted') {
+        new Notification(`${t.reminderModalTitle} · ${promise.officialName}`, {
+          body: `${copy.summary} (${t.deadline}: ${promise.targetDeadline} · ${t.statusLabels[promise.status]})`,
+          icon: '/src/assets/images/promise_keeper_logo_1795961830340.jpg',
+          tag: `pk-reminder-${promise.id}`
+        });
+        setBrowserAlertActive(true);
+        persistReminderFlag(true);
+        setStatusMessage(t.subscribedSuccess);
+        return true;
+      }
+
+      setBrowserAlertActive(false);
+      setStatusMessage(M.profileAlertsOffDesc);
+      return false;
+    } catch {
+      setBrowserAlertActive(true);
+      persistReminderFlag(true);
+      setStatusMessage(t.subscribedSuccess);
+      return true;
+    }
   };
 
   const handleToggleBrowserNotification = async () => {
     if (browserAlertActive) {
       setBrowserAlertActive(false);
       persistReminderFlag(false);
-      setStatusMessage('Reminder notifications paused for this promise.');
+      setStatusMessage('');
       return;
     }
-    await triggerInbuiltBrowserNotification();
-    setSubscribed(true);
-    onReminderSaved(promise.id, true);
+    const ok = await triggerInbuiltBrowserNotification();
+    if (ok) {
+      setSubscribed(true);
+      onReminderSaved(promise.id, true);
+    }
   };
 
   const validateAndSubscribe = async (e: FormEvent) => {
@@ -124,9 +145,11 @@ export function PromiseReminderModal({
     setValidationError('');
 
     if (channel === 'Browser Notification') {
-      await triggerInbuiltBrowserNotification();
-      setSubscribed(true);
-      onReminderSaved(promise.id, true);
+      const ok = await triggerInbuiltBrowserNotification();
+      if (ok) {
+        setSubscribed(true);
+        onReminderSaved(promise.id, true);
+      }
       return;
     }
 
@@ -136,20 +159,13 @@ export function PromiseReminderModal({
     const isDummyCode = /^\d{6,8}$/.test(trimmed);
 
     if (!isPhone && !isEmail && !isDummyCode) {
-      setValidationError(
-        'Enter dummy demo code 12345678, or a sample phone number / email address.'
-      );
+      setValidationError(M.reminderContactError);
       return;
     }
 
     persistReminderFlag(true);
     setSubscribed(true);
     onReminderSaved(promise.id, browserAlertActive);
-    onNotifyInApp(
-      `Reminder Saved · ${promise.officialName}`,
-      `${channel} deadline alert scheduled for ${promise.targetDeadline}.`,
-      promise.id
-    );
   };
 
   const handleCopyMessage = async () => {
@@ -201,11 +217,14 @@ export function PromiseReminderModal({
                 ) : (
                   <BellOff className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
                 )}
-                <span>Inbuilt Browser Notifications</span>
+                <span>{M.reminderBrowserTitle}</span>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                {browserAlertActive ? 'Alerts active' : 'Tap to enable deadline alerts'} · Deadline:{' '}
-                {promise.targetDeadline}
+                {M.reminderPermission}{' '}
+                <strong className="capitalize">
+                  {browserPermission === 'unsupported' ? M.reminderInAppFallback : browserPermission}
+                </strong>{' '}
+                · {t.deadline}: {promise.targetDeadline}
               </p>
             </div>
             <button
@@ -218,7 +237,7 @@ export function PromiseReminderModal({
                   : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              {browserAlertActive ? 'Enabled' : 'Enable Now'}
+              {browserAlertActive ? M.reminderEnabledBtn : M.reminderEnableBtn}
             </button>
           </div>
 
@@ -260,7 +279,7 @@ export function PromiseReminderModal({
                         <BellRing className="w-3.5 h-3.5" aria-hidden="true" />
                       )}
                       <span className="truncate max-w-full">
-                        {ch === 'Browser Notification' ? 'Browser' : ch}
+                        {ch === 'Browser Notification' ? M.reminderBrowserLabel : ch}
                       </span>
                     </button>
                   );
@@ -281,7 +300,7 @@ export function PromiseReminderModal({
                   type="text"
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="12345678, 0803 123 4567, or citizen@example.ng"
+                  placeholder="12345678, 0803 123 4567, citizen@example.ng"
                   className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-teal-600"
                 />
               </div>
@@ -305,7 +324,7 @@ export function PromiseReminderModal({
                     onClick={triggerInbuiltBrowserNotification}
                     className="underline shrink-0"
                   >
-                    Send Test
+                    {M.reminderSendTest}
                   </button>
                 )}
               </div>
@@ -353,7 +372,7 @@ export function PromiseReminderModal({
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Send to WhatsApp</span>
+                <span>{M.reminderSendWhatsapp}</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
             </div>
@@ -363,7 +382,7 @@ export function PromiseReminderModal({
               className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-teal-700/40 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 text-teal-900 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Generate WhatsApp Status Card &amp; Group Invite</span>
+              <span>{M.reminderGenerateCard}</span>
             </button>
           </div>
         </div>

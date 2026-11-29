@@ -23,16 +23,18 @@ export function EntryVerificationModal({
   const [homeState, setHomeState] = useState<CivicState>('Amani');
   const [error, setError] = useState('');
 
+  const M = t.modalsUi;
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cleaned = code.trim();
     if (!/^\d{6,8}$/.test(cleaned)) {
-      setError('Enter the 8-digit dummy verification code (12345678) to continue.');
+      setError(M.entryCodeError);
       return;
     }
     setError('');
     const suffix = String(Math.floor(1000 + Math.random() * 9000));
-    const displayName = alias.trim() || `Demo Citizen #${suffix}`;
+    const displayName = alias.trim() || `${M.entryAliasPlaceholder} #${suffix}`;
     const today = new Date().toISOString().slice(0, 10);
 
     onVerified({
@@ -62,13 +64,13 @@ export function EntryVerificationModal({
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">
-              Promise Keeper · {targetLabel}
+              PoliVaults · {targetLabel}
             </p>
             <h2
               id="dummy-verify-title"
               className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5"
             >
-              Quick Demo Entry &amp; Profile Setup
+              {M.entryTitle}
             </h2>
           </div>
           <button
@@ -87,11 +89,7 @@ export function EntryVerificationModal({
               className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <span>
-              Zero personal ID (no NIN, BVN, Voter&apos;s Card, phone, or email) is needed. Enter{' '}
-              <strong className="text-slate-900 dark:text-slate-100 tabular-nums">12345678</strong>{' '}
-              to auto-create your anonymous Demo Citizen profile.
-            </span>
+            <span>{M.entryNotice}</span>
           </div>
 
           <div className="space-y-1.5">
@@ -100,7 +98,7 @@ export function EntryVerificationModal({
                 htmlFor="dummy-code-input"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Dummy Verification Code
+                {M.entryCodeLabel}
               </label>
               <button
                 type="button"
@@ -110,7 +108,7 @@ export function EntryVerificationModal({
                 }}
                 className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
               >
-                Use 12345678
+                {M.entryUseCode}
               </button>
             </div>
 
@@ -139,7 +137,7 @@ export function EntryVerificationModal({
                 htmlFor="demo-alias-input"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Demo Alias (Optional)
+                {M.entryAliasLabel}
               </label>
               <div className="relative">
                 <UserPlus
@@ -152,7 +150,7 @@ export function EntryVerificationModal({
                   maxLength={28}
                   value={alias}
                   onChange={(e) => setAlias(e.target.value)}
-                  placeholder="Demo Citizen"
+                  placeholder={M.entryAliasPlaceholder}
                   className="w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-teal-600"
                 />
               </div>
@@ -163,7 +161,7 @@ export function EntryVerificationModal({
                 htmlFor="demo-home-state"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Area State
+                {M.entryStateLabel}
               </label>
               <select
                 id="demo-home-state"
@@ -188,7 +186,9 @@ export function EntryVerificationModal({
             type="submit"
             className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
           >
-            <span>Create Demo Profile &amp; Open {targetLabel}</span>
+            <span>
+              {M.entrySubmitPrefix} {targetLabel}
+            </span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </form>

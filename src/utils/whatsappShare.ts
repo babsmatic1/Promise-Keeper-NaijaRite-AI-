@@ -34,7 +34,7 @@ export interface SharePayload {
 }
 
 export function buildShareDeepLink(params: Record<string, string>): string {
-  if (typeof window === 'undefined') return 'https://promisekeeper.ng';
+  if (typeof window === 'undefined') return 'https://polivaults.ng';
   const url = new URL(window.location.origin + window.location.pathname);
   Object.entries(params).forEach(([k, v]) => {
     if (v) url.searchParams.set(k, v);
@@ -62,7 +62,7 @@ export function buildWhatsAppText(
       statusBit ? statusBit.trim() : '',
       metricBit ? metricBit.trim() : '',
       '',
-      `Tap to verify on Promise Keeper (non-partisan, works on low data):`,
+      `Tap to verify on PoliVaults (non-partisan, works on low data):`,
       deepLink
     ]
       .filter(Boolean)
@@ -71,7 +71,7 @@ export function buildWhatsAppText(
 
   if (audience === 'direct') {
     return [
-      `Hello, check this verified record on *Promise Keeper*:`,
+      `Hello, check this verified record on *PoliVaults*:`,
       ``,
       `*${payload.title}*`,
       `${payload.subtitle}`,
@@ -89,7 +89,7 @@ export function buildWhatsAppText(
 
   // Default: WhatsApp Group / Community Chat
   return [
-    `*${payload.badge} — Promise Keeper*`,
+    `*${payload.badge} — PoliVaults*`,
     `*${payload.title}* (${payload.subtitle})`,
     ``,
     `${payload.body}`,
@@ -112,17 +112,18 @@ export function buildWhatsAppHref(message: string): string {
 export function buildPlatformSharePayload(
   totalPromises: number,
   totalVerified: number,
-  totalReminding: number
+  totalReminding: number,
+  t: UiDictionary
 ): SharePayload {
   return {
     kind: 'platform',
-    badge: 'CIVIC ACCOUNTABILITY VAULT',
-    title: 'Promise Keeper Nigeria',
-    subtitle: 'Federal · State · Local Government (LGA)',
-    body: `Track ${totalPromises} logged public commitments, ${totalVerified} verified street records, and join ${totalReminding.toLocaleString()} citizens sending non-partisan reminders across 5 languages.`,
-    metricLabel: 'Tracked Commitments',
-    metricValue: `${totalPromises} Promises · ${totalVerified} Verified Proof`,
-    footerCta: 'Enter the Vault with demo code 12345678 or ask NaijaRite AI:',
+    badge: t.landing.knowEyebrow.toUpperCase(),
+    title: 'PoliVaults Nigeria',
+    subtitle: `${t.tierLabels.Federal} · ${t.tierLabels.State} · ${t.tierLabels.LGA}`,
+    body: `${t.landing.knowSubcopyPrefix} ${totalPromises} ${t.landing.promisesWord}, ${totalVerified} ${t.verifiedRecords}, ${totalReminding.toLocaleString()} ${t.citizensReminding}.`,
+    metricLabel: t.promisesTracked,
+    metricValue: `${totalPromises} · ${totalVerified} ${t.verifiedRecords}`,
+    footerCta: t.landing.enterCodeBtn,
     deepLinkParams: { view: 'home' }
   };
 }
@@ -142,32 +143,32 @@ export function buildPromiseSharePayload(
   if (mode === 'reminder') {
     return {
       kind: 'reminder',
-      badge: 'CITIZEN PROMISE REMINDER',
+      badge: t.reminderModalTitle.toUpperCase(),
       title: `${promise.officialName} — ${promise.office}`,
-      subtitle: `${promise.tier} · ${promise.state} (${promise.lgaOrZone})`,
-      body: `Commitment: "${copy.summary}" (Deadline: ${promise.targetDeadline}). ${promise.remindingCount.toLocaleString()} citizens are currently reminding this officeholder.`,
+      subtitle: `${t.tierLabels[promise.tier]} · ${promise.state} (${promise.lgaOrZone})`,
+      body: `"${copy.summary}" (${t.deadline}: ${promise.targetDeadline}). ${promise.remindingCount.toLocaleString()} ${t.citizensReminding}.`,
       statusLabel: t.statusLabels[promise.status],
       statusValue: promise.status,
       progressPct: pct,
-      metricLabel: 'KPI Progress',
+      metricLabel: t.kpiProgress,
       metricValue: `${pct}% (${copy.kpiLabel})`,
-      footerCta: 'Tap to add your reminder or upload site proof:',
+      footerCta: t.remindOfficial,
       deepLinkParams: { view: 'ledger', promise: promise.id, state: promise.state }
     };
   }
 
   return {
     kind: 'promise',
-    badge: `${promise.tier.toUpperCase()} PROMISE RECORD`,
+    badge: `${t.tierLabels[promise.tier].toUpperCase()} · ${t.sectorLabels[promise.sector].toUpperCase()}`,
     title: `${promise.officialName} — ${promise.office}`,
-    subtitle: `${promise.state} · ${promise.lgaOrZone} · ${promise.sector}`,
-    body: `${copy.summary} Budget Ref: ${promise.budgetCitation}.`,
+    subtitle: `${promise.state} · ${promise.lgaOrZone} · ${t.sectorLabels[promise.sector]}`,
+    body: `${copy.summary} (${promise.budgetCitation})`,
     statusLabel: t.statusLabels[promise.status],
     statusValue: promise.status,
     progressPct: pct,
-    metricLabel: 'KPI Progress',
+    metricLabel: t.kpiProgress,
     metricValue: `${pct}% (${copy.kpiLabel})`,
-    footerCta: 'Inspect full timeline, check office tier records, or upload photo proof:',
+    footerCta: t.viewDetails,
     deepLinkParams: { view: 'ledger', promise: promise.id, state: promise.state }
   };
 }
@@ -175,36 +176,40 @@ export function buildPromiseSharePayload(
 export function buildEvidenceSharePayload(
   promise: CivicPromise,
   evidence: EvidenceItem,
-  language: LanguageCode
+  language: LanguageCode,
+  t: UiDictionary
 ): SharePayload {
   const copy = promise.translations[language];
   return {
     kind: 'evidence',
-    badge: 'STREET PROOF SUBMITTED',
+    badge: t.verifiedEvidenceTitle.toUpperCase(),
     title: `${promise.officialName} (${promise.state})`,
-    subtitle: `${evidence.observationType} · ${evidence.evidenceType} · ${evidence.coordinates}`,
-    body: `Field observation logged for "${copy.summary}": "${evidence.description}"`,
-    metricLabel: 'Captured Timestamp',
+    subtitle: `${t.observationLabels[evidence.observationType]} · ${t.evidenceLabels[evidence.evidenceType]} · ${evidence.coordinates}`,
+    body: `"${copy.summary}": "${evidence.description}"`,
+    metricLabel: t.verifiedRecords,
     metricValue: evidence.capturedAt,
-    footerCta: 'Inspect this project & submit your own verification photo or voice note:',
+    footerCta: t.submitEvidence,
     deepLinkParams: { view: 'ledger', promise: promise.id, state: promise.state }
   };
 }
 
 export function buildLeaderboardSharePayload(
   zone: GeopoliticalZone | 'All 6 Zones',
-  leader: ZoneOfficialRecord
+  leader: ZoneOfficialRecord,
+  t: UiDictionary
 ): SharePayload {
+  const zoneLabel = zone === 'All 6 Zones' ? t.allZones : t.zoneLabels[zone];
+  const leaderZoneLabel = t.zoneLabels[leader.zone];
   return {
     kind: 'leaderboard',
-    badge: `ZONE LEADERBOARD · ${zone.toUpperCase()}`,
-    title: `${leader.officialName} — #1 in ${leader.zone}`,
-    subtitle: `${leader.office} · ${leader.tier} · ${leader.stateLabel}`,
-    body: `Leading participating record in ${leader.zone}: ${leader.promisesKept}/${leader.promisesLogged} promises kept (${leader.deliveryRatePct}% delivery) with ${leader.verifiedSubmissions} verified field records.`,
+    badge: `${t.leaderboardTab.toUpperCase()} · ${zoneLabel.toUpperCase()}`,
+    title: `${leader.officialName} — #1 ${leaderZoneLabel}`,
+    subtitle: `${leader.office} · ${t.tierLabels[leader.tier]} · ${leader.stateLabel}`,
+    body: `${leaderZoneLabel}: ${leader.promisesKept}/${leader.promisesLogged} ${t.leaderboardUi.keptWord} (${leader.deliveryRatePct}%) · ${leader.verifiedSubmissions} ${t.leaderboardUi.verifiedRecordsWord}.`,
     progressPct: leader.deliveryRatePct,
-    metricLabel: 'Delivery Rate',
-    metricValue: `${leader.deliveryRatePct}% (${leader.citizenResponses.toLocaleString()} citizens engaged)`,
-    footerCta: 'Compare all 6 Nigerian geopolitical zones on Promise Keeper:',
+    metricLabel: t.leaderboardUi.deliveryRate,
+    metricValue: `${leader.deliveryRatePct}% (${leader.citizenResponses.toLocaleString()} ${t.leaderboardUi.citizensWord})`,
+    footerCta: t.leaderboardTitle,
     deepLinkParams: { view: 'leaderboard', zone: leader.zone }
   };
 }
@@ -212,7 +217,8 @@ export function buildLeaderboardSharePayload(
 export function buildNaijaRiteSharePayload(
   question: string,
   answerSnippet: string,
-  selectedState: string
+  selectedState: string,
+  t: UiDictionary
 ): SharePayload {
   const cleanAnswer = answerSnippet
     .replace(/#{1,3}\s+/g, '')
@@ -223,13 +229,13 @@ export function buildNaijaRiteSharePayload(
 
   return {
     kind: 'naijarite',
-    badge: 'NAIJARITE LIVE VERIFICATION',
+    badge: t.naijariteTitle.toUpperCase(),
     title: question.length > 90 ? `${question.slice(0, 87)}...` : question,
-    subtitle: `Area Scope: ${selectedState} · Verified Against Vault Records`,
+    subtitle: `${t.stateFilterLabel}: ${selectedState} · ${t.verifiedRecords}`,
     body: truncated,
-    metricLabel: 'Source',
-    metricValue: 'Verified Civic Vault Dataset',
-    footerCta: 'Ask NaijaRite AI in English, Pidgin, Hausa, Igbo, or Yoruba:',
+    metricLabel: t.vaultTab,
+    metricValue: t.verifiedRecords,
+    footerCta: t.askNaijaRiteFloating,
     deepLinkParams: { view: 'assistant' }
   };
 }
@@ -313,7 +319,7 @@ export function renderShareCardDataUrl(
   // Brand Header
   ctx.fillStyle = '#14B8A6';
   ctx.font = '700 28px Montserrat, system-ui, sans-serif';
-  ctx.fillText('PROMISE KEEPER  ·  NON-PARTISAN CIVIC VAULT', pad, y);
+  ctx.fillText('POLIVAULTS  ·  NON-PARTISAN CIVIC VAULT', pad, y);
 
   y += aspect === 'status' ? 76 : 56;
 

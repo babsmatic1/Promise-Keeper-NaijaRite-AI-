@@ -53,7 +53,7 @@ export function ReviewerQueueView({
           {t.pendingQueueTitle}
         </h2>
         <div className="text-base font-bold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
-          {pendingItems.length} Pending
+          {pendingItems.length} {t.reviewerUi.pendingWord}
         </div>
       </div>
 
@@ -80,13 +80,13 @@ export function ReviewerQueueView({
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">
                         {linkedPromise
-                          ? `${linkedPromise.officialName} · ${linkedPromise.state} (${linkedPromise.tier})`
+                          ? `${linkedPromise.officialName} · ${linkedPromise.state} (${t.tierLabels[linkedPromise.tier]})`
                           : item.promiseId}
                       </p>
                       <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                         {linkedPromise
                           ? linkedPromise.translations[language].summary
-                          : 'Public Commitment'}
+                          : t.reviewerUi.publicCommitment}
                       </h3>
                     </div>
                     {linkedPromise && (
@@ -109,9 +109,9 @@ export function ReviewerQueueView({
                         {item.evidenceType === 'Public Document Link' && (
                           <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
                         )}
-                        <span>{item.observationType}</span>
+                        <span>{t.observationLabels[item.observationType]}</span>
                         <span className="text-slate-500 dark:text-slate-400 font-normal">
-                          · {item.evidenceType}
+                          · {t.evidenceLabels[item.evidenceType]}
                         </span>
                       </span>
                       <span className="text-slate-500 dark:text-slate-400 tabular-nums">
@@ -138,7 +138,11 @@ export function ReviewerQueueView({
                         <span>{item.coordinates}</span>
                       </span>
                       {item.compressionNote && <span>{item.compressionNote}</span>}
-                      {item.audioDurationSec && <span>Audio Clip · 0:{item.audioDurationSec}</span>}
+                      {item.audioDurationSec && (
+                        <span>
+                          {t.reviewerUi.audioClip} · 0:{item.audioDurationSec}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -147,7 +151,7 @@ export function ReviewerQueueView({
                       htmlFor={`status-select-${item.id}`}
                       className="block text-sm font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      Set Verified Promise Status Upon Approval
+                      {t.reviewerUi.setStatusLabel}
                     </label>
                     <select
                       id={`status-select-${item.id}`}
@@ -162,7 +166,7 @@ export function ReviewerQueueView({
                     >
                       {ALL_STATUSES.map((st) => (
                         <option key={st} value={st}>
-                          {t.statusLabels[st]} ({st})
+                          {t.statusLabels[st]}
                         </option>
                       ))}
                     </select>

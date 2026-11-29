@@ -101,8 +101,8 @@ export function NaijaRiteChat({
     {
       id: 'welcome-msg',
       role: 'model',
-      text: '### NaijaRite Ready\nAsk any question or pick a promise above to **verify status, budget citations, and field evidence** in English, Pidgin, Hausa, Igbo, or Yoruba.',
-      timestamp: 'Now'
+      text: t.chatUi.welcomeMarkdown,
+      timestamp: ''
     }
   ]);
   const [input, setInput] = useState('');
@@ -251,7 +251,7 @@ export function NaijaRiteChat({
             m.id === botMsgId
               ? {
                   ...m,
-                  text: 'NaijaRite returned an empty response. Please try asking again.',
+                  text: t.chatUi.emptyResponse,
                   isError: true
                 }
               : m
@@ -264,7 +264,7 @@ export function NaijaRiteChat({
           m.id === botMsgId
             ? {
                 ...m,
-                text: 'Network connection error. Please check your connection and try again.',
+                text: t.chatUi.networkError,
                 isError: true
               }
             : m
@@ -305,7 +305,7 @@ export function NaijaRiteChat({
               {t.naijariteTitle}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 truncate mt-0.5">
-              Ask the question &amp; let&apos;s get Naija-right.
+              {t.chatUi.subheading}
             </p>
           </div>
         </div>
@@ -325,18 +325,18 @@ export function NaijaRiteChat({
       <div className="px-3.5 sm:px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-teal-50/70 dark:bg-teal-950/30 flex flex-col sm:flex-row sm:items-center gap-2">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800 dark:text-teal-300 shrink-0">
           <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Verify Record:</span>
+          <span>{t.chatUi.verifyRecordLabel}</span>
         </div>
         <div className="flex-1 flex items-center gap-2 min-w-0">
           <select
-            aria-label="Select promise to verify"
+            aria-label={t.chatUi.verifyRecordLabel}
             value={verifyPromiseId}
             onChange={(e) => setVerifyPromiseId(e.target.value)}
             className="flex-1 min-w-0 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-2 focus:outline-teal-600"
           >
             {promises.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.officialName} ({p.state} · {p.sector})
+                {p.officialName} ({p.state} · {t.sectorLabels[p.sector]})
               </option>
             ))}
           </select>
@@ -347,7 +347,7 @@ export function NaijaRiteChat({
             className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold whitespace-nowrap shrink-0 disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
           >
             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-            <span>Verify Live</span>
+            <span>{t.chatUi.verifyLiveBtn}</span>
           </button>
         </div>
       </div>
@@ -392,17 +392,19 @@ export function NaijaRiteChat({
                 {msg.isError && (
                   <div className="flex items-center gap-1.5 text-sm font-semibold text-rose-700 dark:text-rose-300 mb-1">
                     <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Service Notice</span>
+                    <span>{t.chatUi.serviceNotice}</span>
                   </div>
                 )}
 
                 {msg.role === 'user' ? (
                   <p className="whitespace-pre-wrap">{msg.text}</p>
+                ) : msg.id === 'welcome-msg' ? (
+                  <FormattedChatMessage text={t.chatUi.welcomeMarkdown} />
                 ) : msg.text ? (
                   <FormattedChatMessage text={msg.text} />
                 ) : (
                   <span className="text-sm text-slate-500 dark:text-slate-400">
-                    Verifying live Vault records...
+                    {t.chatUi.verifyingLiveText}
                   </span>
                 )}
 
@@ -434,7 +436,7 @@ export function NaijaRiteChat({
                         className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-400 hover:underline"
                       >
                         <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Share to WhatsApp</span>
+                        <span>{t.chatUi.shareToWhatsapp}</span>
                       </button>
                     )}
                 </div>
