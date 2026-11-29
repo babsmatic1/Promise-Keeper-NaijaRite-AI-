@@ -1,0 +1,6 @@
+{
+  "name": "Promise Keeper",
+  "description": "Non-partisan, low-bandwidth civic accountability ledger for Nigerian voters tracking Federal, State, and LGA public commitments.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
